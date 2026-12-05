@@ -1,0 +1,347 @@
+openapi: 3.1.0
+
+info:
+  title: GiftMatch API
+  version: 0.1.0
+  description: API сервиса рекомендаций подарков
+
+paths:
+
+  /api/categories:
+    get:
+      summary: Получить список категорий
+      responses:
+        '200':
+          description: Список категорий
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+
+  /api/recommendations:
+    get:
+      summary: Получить рекомендации подарков
+      parameters:
+        - name: min_price
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 0
+
+        - name: max_price
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 0
+
+        - name: category_ids
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: integer
+              minimum: 1
+
+        - name: age
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+
+      responses:
+        '200':
+          description: Список рекомендованных подарков
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductCard'
+
+  /api/products/{product_id}:
+    get:
+      summary: Получить информацию о подарке
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+
+      responses:
+        '200':
+          description: Информация о подарке
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+
+  /api/feedback/{product_id}:
+    put:
+      summary: Создать или изменить оценку подарка
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+
+      responses:
+        '201':
+          description: Новая оценка создана
+        '204':
+          description: Существующая оценка изменена
+
+    delete:
+      summary: Удалить оценку подарка
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+
+      responses:
+        '204':
+          description: Оценка успешно удалена
+
+  /api/auth/register:
+    post:
+      summary: Зарегистрировать пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+
+      responses:
+        '201':
+          description: Пользователь успешно зарегистрирован
+
+  /api/auth/login:
+    post:
+      summary: Войти в аккаунт
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+
+      responses:
+        '200':
+          description: Успешный вход в аккаунт
+
+  /api/auth/logout:
+    post:
+      summary: Выйти из аккаунта
+      responses:
+        '204':
+          description: Успешный выход из аккаунта
+
+  /api/users/me:
+    get:
+      summary: Получить данные текущего пользователя
+      responses:
+        '200':
+          description: Данные пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+
+    patch:
+      summary: Изменить имя текущего пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+
+      responses:
+        '204':
+          description: Имя успешно изменено
+
+  /api/favorites:
+    get:
+      summary: Получить избранные подарки
+      responses:
+        '200':
+          description: Список избранных подарков
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FavoriteCard'
+
+components:
+  schemas:
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+        - id
+        - name
+
+    ProductCard:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        price:
+          type: number
+          minimum: 0
+        image_urls:
+          type: array
+          items:
+            type: string
+        is_liked:
+          type: [boolean, "null"]
+      required:
+        - id
+        - title
+        - description
+        - price
+        - image_urls
+        - is_liked
+
+    FavoriteCard:
+      allOf:
+        - $ref: '#/components/schemas/ProductCard'
+        - type: object
+          properties:
+            is_liked:
+              type: boolean
+              const: true
+
+    ProductDetail:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        price:
+          type: number
+          minimum: 0
+        affiliate_url:
+          type: string
+        image_urls:
+          type: array
+          items:
+            type: string
+        is_liked:
+          type: [boolean, "null"]
+      required:
+        - title
+        - description
+        - price
+        - affiliate_url
+        - image_urls
+        - is_liked
+
+    FeedbackRequest:
+      type: object
+      properties:
+        is_liked:
+          type: boolean
+      required:
+        - is_liked
+
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+      required:
+        - name
+        - email
+        - password
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+      required:
+        - email
+        - password
+
+    UserProfile:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+      required:
+        - name
+        - email
+
+    UpdateProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+      required:
+        - name
