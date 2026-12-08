@@ -1,15 +1,88 @@
 openapi: 3.1.0
-
 info:
   title: GiftMatch API
   version: 0.1.0
-  description: API сервиса рекомендаций подарков
+  description: API сервиса рекомендаций подарков GiftMatch
 
 paths:
+  /api/feedback/{product_id}:
+    put:
+      summary: Добавить товар в избранное
+      description: Добавляет товар в избранное текущего пользователя.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          description: Идентификатор товара
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '201':
+          description: Товар добавлен в избранное
+        '204':
+          description: Товар уже находился в избранном
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Товар не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      summary: Удалить товар из избранного
+      description: Удаляет товар из избранного. Если товар уже отсутствует, запрос всё равно завершается успешно.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          description: Идентификатор товара
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '204':
+          description: Товар удалён из избранного или уже отсутствовал там
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/favorites:
+    get:
+      summary: Получить избранные товары
+      description: Возвращает список избранного текущего пользователя. Если избранного нет, возвращает пустой массив.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список избранных товаров
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductCard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/categories:
     get:
-      summary: Получить список категорий
+      summary: Получить категории товаров
+      description: Возвращает список доступных категорий. Если категорий нет, возвращает пустой массив.
       responses:
         '200':
           description: Список категорий
@@ -19,28 +92,38 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Category'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/recommendations:
     get:
-      summary: Получить рекомендации подарков
+      summary: Получить рекомендации товаров
+      description: |
+        Для гостя и авторизованного пользователя без истории предпочтений возвращает общие рекомендации.
+        Для авторизованного пользователя с историей предпочтений возвращает персонализированные рекомендации.
+        Если подходящих товаров нет, возвращает total: 0 и пустой items.
+      security:
+        - bearerAuth: []
+        - {}
       parameters:
         - name: min_price
           in: query
           required: false
+          description: Минимальная цена товара
           schema:
             type: number
             minimum: 0
-
         - name: max_price
           in: query
           required: false
+          description: Максимальная цена товара
           schema:
             type: number
             minimum: 0
-
         - name: category_ids
           in: query
           required: false
+          description: Идентификаторы категорий. Товар подходит, если относится хотя бы к одной выбранной категории.
           style: form
           explode: true
           schema:
@@ -48,252 +131,275 @@ paths:
             items:
               type: integer
               minimum: 1
-
         - name: age
           in: query
           required: false
+          description: Возраст получателя. Товар подходит, если возраст входит в диапазон age_min–age_max.
           schema:
             type: integer
             minimum: 0
-
         - name: limit
           in: query
           required: false
+          description: Количество товаров на одной странице
           schema:
             type: integer
             minimum: 1
             maximum: 100
             default: 12
-
         - name: offset
           in: query
           required: false
+          description: Количество товаров, которые нужно пропустить
           schema:
             type: integer
             minimum: 0
             default: 0
-
       responses:
         '200':
-          description: Список рекомендованных подарков
+          description: Рекомендации и общее количество подходящих товаров
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ProductCard'
+                $ref: '#/components/schemas/RecommendationsResponse'
+        '401':
+          description: Передан недействительный токен авторизации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/products/{product_id}:
     get:
-      summary: Получить информацию о подарке
+      summary: Получить подробную информацию о товаре
+      description: "Гость получает is_liked: false. Для авторизованного пользователя is_liked определяется по его избранному."
+      security:
+        - bearerAuth: []
+        - {}
       parameters:
         - name: product_id
           in: path
           required: true
+          description: Идентификатор товара
           schema:
             type: integer
             minimum: 1
-
       responses:
         '200':
-          description: Информация о подарке
+          description: Подробная информация о товаре
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductDetail'
-
-  /api/feedback/{product_id}:
-    put:
-      summary: Создать или изменить оценку подарка
-      parameters:
-        - name: product_id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/FeedbackRequest'
-
-      responses:
-        '201':
-          description: Новая оценка создана
-        '204':
-          description: Существующая оценка изменена
-
-    delete:
-      summary: Удалить оценку подарка
-      parameters:
-        - name: product_id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-
-      responses:
-        '204':
-          description: Оценка успешно удалена
+        '401':
+          description: Передан недействительный токен авторизации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Товар не найден или неактивен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/auth/register:
     post:
       summary: Зарегистрировать пользователя
+      description: Создаёт аккаунт. После успешной регистрации frontend перенаправляет пользователя на страницу входа.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RegisterRequest'
-
       responses:
         '201':
-          description: Пользователь успешно зарегистрирован
+          description: Пользователь успешно зарегистрирован. Тело ответа не возвращается.
+        '409':
+          description: Пользователь с таким email уже существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/auth/login:
     post:
-      summary: Войти в аккаунт
+      summary: Авторизовать пользователя
+      description: Проверяет email и пароль и возвращает JWT-токен со сроком действия 30 минут.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/LoginRequest'
-
       responses:
         '200':
-          description: Успешный вход в аккаунт
-
-  /api/auth/logout:
-    post:
-      summary: Выйти из аккаунта
-      responses:
-        '204':
-          description: Успешный выход из аккаунта
+          description: Успешная авторизация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Неверный email или пароль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/users/me:
     get:
-      summary: Получить данные текущего пользователя
+      summary: Получить профиль текущего пользователя
+      security:
+        - bearerAuth: []
       responses:
         '200':
-          description: Данные пользователя
+          description: Данные профиля
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserProfile'
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
     patch:
       summary: Изменить имя текущего пользователя
+      description: Email доступен только для чтения. Изменить можно только имя.
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateProfileRequest'
-
-      responses:
-        '204':
-          description: Имя успешно изменено
-
-  /api/favorites:
-    get:
-      summary: Получить избранные подарки
       responses:
         '200':
-          description: Список избранных подарков
+          description: Профиль успешно обновлён
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/FavoriteCard'
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    Unauthorized:
+      description: Требуется авторизация или токен недействителен
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Ошибка проверки входных данных
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+    InternalServerError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
   schemas:
+    ProductCard:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        price:
+          type: number
+          minimum: 0
+        image_urls:
+          type: array
+          items:
+            type: string
+            format: uri
+        is_liked:
+          type: boolean
+      required: [id, title, description, price, image_urls, is_liked]
+
+    ProductDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        price:
+          type: number
+          minimum: 0
+        image_urls:
+          type: array
+          items:
+            type: string
+            format: uri
+        is_liked:
+          type: boolean
+        affiliate_url:
+          type: string
+          format: uri
+      required: [id, title, description, price, image_urls, is_liked, affiliate_url]
 
     Category:
       type: object
       properties:
         id:
           type: integer
+          minimum: 1
         name:
           type: string
-      required:
-        - id
-        - name
+      required: [id, name]
 
-    ProductCard:
+    RecommendationsResponse:
       type: object
       properties:
-        id:
+        total:
           type: integer
-        title:
-          type: string
-        description:
-          type: [string, "null"]
-        price:
-          type: number
           minimum: 0
-        image_urls:
+          description: Общее количество товаров, подходящих под фильтры, без учёта limit и offset
+        items:
           type: array
           items:
-            type: string
-        is_liked:
-          type: [boolean, "null"]
-      required:
-        - id
-        - title
-        - description
-        - price
-        - image_urls
-        - is_liked
-
-    FavoriteCard:
-      allOf:
-        - $ref: '#/components/schemas/ProductCard'
-        - type: object
-          properties:
-            is_liked:
-              type: boolean
-              const: true
-
-    ProductDetail:
-      type: object
-      properties:
-        title:
-          type: string
-        description:
-          type: [string, "null"]
-        price:
-          type: number
-          minimum: 0
-        affiliate_url:
-          type: string
-        image_urls:
-          type: array
-          items:
-            type: string
-        is_liked:
-          type: [boolean, "null"]
-      required:
-        - title
-        - description
-        - price
-        - affiliate_url
-        - image_urls
-        - is_liked
-
-    FeedbackRequest:
-      type: object
-      properties:
-        is_liked:
-          type: boolean
-      required:
-        - is_liked
+            $ref: '#/components/schemas/ProductCard'
+      required: [total, items]
 
     RegisterRequest:
       type: object
@@ -307,10 +413,7 @@ components:
         password:
           type: string
           minLength: 8
-      required:
-        - name
-        - email
-        - password
+      required: [name, email, password]
 
     LoginRequest:
       type: object
@@ -321,21 +424,30 @@ components:
         password:
           type: string
           minLength: 1
-      required:
-        - email
-        - password
+      required: [email, password]
+
+    AuthResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          const: bearer
+      required: [access_token, token_type]
 
     UserProfile:
       type: object
       properties:
+        id:
+          type: integer
+          minimum: 1
         name:
           type: string
         email:
           type: string
           format: email
-      required:
-        - name
-        - email
+      required: [id, name, email]
 
     UpdateProfileRequest:
       type: object
@@ -343,5 +455,32 @@ components:
         name:
           type: string
           minLength: 1
-      required:
-        - name
+      required: [name]
+
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+      required: [detail]
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            properties:
+              loc:
+                type: array
+                items:
+                  oneOf:
+                    - type: string
+                    - type: integer
+              msg:
+                type: string
+              type:
+                type: string
+            required: [loc, msg, type]
+      required: [detail]
