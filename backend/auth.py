@@ -1,7 +1,7 @@
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-
+from jwt.exceptions import InvalidTokenError
 from .config import JWT_SECRET_KEY, JWT_ALGORITHM
 
 
