@@ -29,7 +29,7 @@ async def register(name: str, email: str, password: str):
     user = await get_user_by_email(email)
 
     if user is not None:
-        raise UserAlreadyExistsError()
+        raise UserAlreadyExistsError("User already exists")
 
     hashed_password = await run_in_threadpool(
         password_hasher.hash,
@@ -39,7 +39,7 @@ async def register(name: str, email: str, password: str):
     try:
         await create_user(name, email, hashed_password)
     except UniqueViolationError:
-        raise UserAlreadyExistsError()
+        raise UserAlreadyExistsError("User already exists")
 
 def create_access_token(user_id) -> str:
     expire = datetime.now(timezone.utc) + timedelta(
@@ -61,7 +61,7 @@ async def login(email: str, password: str):
     user = await get_user_by_email(email)
 
     if user is None:
-        raise InvalidCredentialsError()
+        raise InvalidCredentialsError("Invalid email or password")
 
     is_valid = await run_in_threadpool(
     password_hasher.verify,
@@ -70,7 +70,7 @@ async def login(email: str, password: str):
     )
 
     if not is_valid:
-        raise InvalidCredentialsError()
+        raise InvalidCredentialsError("Invalid email or password")
 
     return create_access_token(user["id"])
 
@@ -78,6 +78,6 @@ async def get_profile(user_id: int):
     user = await get_user_by_id(user_id)
 
     if user is None:
-        raise UserNotFoundError()
+        raise UserNotFoundError("User not found")
 
     return dict(user)

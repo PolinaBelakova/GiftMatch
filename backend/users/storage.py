@@ -34,3 +34,17 @@ async def get_user_by_id(user_id):
         """,
         user_id
     )
+
+async def update_user_name(user_id: int, name: str):
+    pool = get_pool()
+    user = await pool.fetchrow(
+        """
+        UPDATE users
+        SET name = $1
+        WHERE id = $2
+        RETURNING id, name, email
+        """,
+        name,
+        us
+        )
+    return user

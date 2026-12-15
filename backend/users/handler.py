@@ -3,10 +3,10 @@ from .schemas import RegisterRequest, LoginRequest, AuthResponse, UserResponse
 from ..auth import get_current_user_id
 from . import usecase
 
-router = APIRouter()
+router = APIRouter(tags=["Users"])
 
 @router.post(
-    "/api/auth/register",
+    "/auth/register",
     status_code=status.HTTP_201_CREATED
 )
 async def register(data: RegisterRequest):
@@ -16,15 +16,15 @@ async def register(data: RegisterRequest):
             data.email,
             data.password
         )
-    except usecase.UserAlreadyExistsError:
+    except usecase.UserAlreadyExistsError as error:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="User already exists"
+            detail=str(error)
         )
     return Response(status_code=status.HTTP_201_CREATED)
 
 @router.post(
-    "/api/auth/login",
+    "/auth/login",
     status_code=status.HTTP_200_OK,
     response_model=AuthResponse
 )
@@ -34,26 +34,26 @@ async def login(data: LoginRequest):
             data.email,
             data.password
         )
-    except usecase.InvalidCredentialsError:
+    except usecase.InvalidCredentialsError as error:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password"
+            detail=str(error)
         )
     return AuthResponse(access_token=token)
     
 @router.get(
-    "/api/users/me",
+    "/users/me",
     response_model=UserResponse
 )
 async def get_profile(
-    user_id = Depends(get_current_user_id)
+    user_id:int = Depends(get_current_user_id)
 ):
     try:
-        user = await usecase.get_profile(int(user_id))
-    except usecase.UserNotFoundError:
+        user = await usecase.get_profile(user_id)
+    except usecase.UserNotFoundError as error:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found",
+            detail=str(error),
             headers={"WWW-Authenticate": "Bearer"}
         )
 
