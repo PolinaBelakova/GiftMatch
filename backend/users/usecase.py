@@ -22,6 +22,8 @@ class UserAlreadyExistsError(Exception):
     pass 
 class InvalidCredentialsError(Exception):
     pass
+class UserNotFoundError(Exception):
+    pass
 
 async def register(name: str, email: str, password: str):
     user = await get_user_by_email(email)
@@ -72,10 +74,10 @@ async def login(email: str, password: str):
 
     return create_access_token(user["id"])
 
-async def get_profile(user_id):
+async def get_profile(user_id: int):
     user = await get_user_by_id(user_id)
 
     if user is None:
         raise UserNotFoundError()
 
-    return user
+    return dict(user)

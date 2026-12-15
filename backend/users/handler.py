@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException,  Response, status,  Depends
 from .schemas import RegisterRequest, LoginRequest, AuthResponse, UserResponse
-
+from ..auth import get_current_user_id
 from . import usecase
 
 router = APIRouter()
@@ -9,7 +9,6 @@ router = APIRouter()
     "/api/auth/register",
     status_code=status.HTTP_201_CREATED
 )
-
 async def register(data: RegisterRequest):
     try:
         await usecase.register(
@@ -30,13 +29,7 @@ async def register(data: RegisterRequest):
     response_model=AuthResponse
 )
 async def login(data: LoginRequest):
-    @router.post(
-    "/api/auth/login",
-    status_code=status.HTTP_200_OK,
-    response_model=AuthResponse
-)
-async def login(data: LoginRequest):
-   try:
+    try:
         token = await usecase.login(
             data.email,
             data.password
@@ -55,8 +48,8 @@ async def login(data: LoginRequest):
 async def get_profile(
     user_id = Depends(get_current_user_id)
 ):
-      try:
-        user = await usecase.get_profile(user_id)
+    try:
+        user = await usecase.get_profile(int(user_id))
     except usecase.UserNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -64,8 +57,4 @@ async def get_profile(
             headers={"WWW-Authenticate": "Bearer"}
         )
 
-    return UserResponse(
-        id=user["id"],
-        name=user["name"],
-        email=user["email"]
-    )
+    return user
