@@ -13,7 +13,8 @@ from ..config import (
 from .storage import (
     get_user_by_email,
     create_user,
-    get_user_by_id
+    get_user_by_id,
+    update_user_name
 )
 
 password_hasher = PasswordHash.recommended()
@@ -80,4 +81,10 @@ async def get_profile(user_id: int):
     if user is None:
         raise UserNotFoundError("User not found")
 
+    return dict(user)
+
+async def update_profile(user_id: int, name: str):
+    user = await update_user_name(user_id, name)
+    if user is None:
+        raise UserNotFoundError("User not found")
     return dict(user)

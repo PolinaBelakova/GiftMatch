@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException,  Response, status,  Depends
-from .schemas import RegisterRequest, LoginRequest, AuthResponse, UserResponse
+from .schemas import RegisterRequest, LoginRequest, AuthResponse, UserResponse,UpdateProfileRequest
 from ..auth import get_current_user_id
 from . import usecase
 
@@ -53,6 +53,23 @@ async def get_profile(
     except usecase.UserNotFoundError as error:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(error),
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    return user
+
+@router.patch("/users/me", response_model=UserResponse)
+async def update_profile(
+    data: UpdateProfileRequest,
+    user_id: int = Depends(get_current_user_id)
+):
+    try:
+        user = await usecase.update_profile(user_id, data.name)
+
+    except usecase.UserNotFoundError as error:
+        raise HTTPException(
+            status_code=401,
             detail=str(error),
             headers={"WWW-Authenticate": "Bearer"}
         )

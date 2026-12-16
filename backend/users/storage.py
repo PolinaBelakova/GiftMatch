@@ -45,6 +45,6 @@ async def update_user_name(user_id: int, name: str):
         RETURNING id, name, email
         """,
         name,
-        us
+        user_id
         )
     return user

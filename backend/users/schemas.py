@@ -18,3 +18,6 @@ class UserResponse(BaseModel):
     id: int
     name: str
     email: EmailStr
+
+class UpdateProfileRequest(BaseModel):
+    name: str = Field(min_length=1)
