@@ -69,7 +69,7 @@ async def update_profile(
 
     except usecase.UserNotFoundError as error:
         raise HTTPException(
-            status_code=401,
+            status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(error),
             headers={"WWW-Authenticate": "Bearer"}
         )

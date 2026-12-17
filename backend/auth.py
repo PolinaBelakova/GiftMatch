@@ -1,5 +1,5 @@
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jwt.exceptions import InvalidTokenError
 from .config import JWT_SECRET_KEY, JWT_ALGORITHM
@@ -32,9 +32,17 @@ def get_current_user_id(
     return user_id
 
 def optional_user_id(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(optional_security)
 ):
     if credentials is None:
+        if "Authorization" in request.headers:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid authorization header",
+                headers={"WWW-Authenticate": "Bearer"}
+            )
+
         return None
 
     token = credentials.credentials

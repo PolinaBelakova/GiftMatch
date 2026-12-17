@@ -6,7 +6,7 @@ pool = None
 
 async def connect_db():
     global pool
-    pool = await asyncpg.create_pool(DATABASE_URL)
+    pool = await asyncpg.create_pool(DATABASE_URL,min_size=1,max_size=5)
 
 
 async def close_db():
