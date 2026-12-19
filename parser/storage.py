@@ -1,100 +1,73 @@
+import textwrap
+
 from backend.database import get_pool
+from .llm import plain, source_age
 from .schemas import ParsedProduct
 
 
 async def save_product(product: ParsedProduct) -> int:
-    pool = get_pool()
+    raw = product.description
+    text = plain(raw)
+    low, high = source_age(f"{product.title} {text}", product.min_age)
+    # До первого успешного ответа LLM показываем короткий фрагмент.
+    short = textwrap.shorten(text, width=180, placeholder="…") if text else None
 
-    async with pool.acquire() as connection:
-        async with connection.transaction():
-
-            product_id = await connection.fetchval(
-                """
-                INSERT INTO products (
-                    source,
-                    external_id,
-                    title,
-                    description,
-                    price,
-                    age_min,
-                    affiliate_url,
-                    is_active
+    async with get_pool().acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow("""
+                INSERT INTO products AS p (
+                    source, external_id, title, original_description, source_category,
+                    source_age_min, source_age_max, price, affiliate_url,
+                    description, age_min, age_max, age_origin, is_active
                 )
-                VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)
+                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$6,$7,$11,TRUE)
+                ON CONFLICT (source, external_id) DO UPDATE SET
+                    title = EXCLUDED.title, price = EXCLUDED.price,
+                    affiliate_url = EXCLUDED.affiliate_url, is_active = TRUE,
+                    original_description = EXCLUDED.original_description,
+                    source_category = EXCLUDED.source_category,
+                    source_age_min = EXCLUDED.source_age_min,
+                    source_age_max = EXCLUDED.source_age_max,
+                    enriched_at = CASE WHEN
+                        (p.title,p.original_description,p.source_category,
+                         p.source_age_min,p.source_age_max)
+                        IS NOT DISTINCT FROM
+                        (EXCLUDED.title,EXCLUDED.original_description,EXCLUDED.source_category,
+                         EXCLUDED.source_age_min,EXCLUDED.source_age_max)
+                        THEN p.enriched_at ELSE NULL END
+                RETURNING id, enriched_at
+            """, product.source, product.external_id, product.title, raw,
+                product.category, low, high, product.price, product.affiliate_url,
+                short, "source" if low is not None or high is not None else "unknown")
+            product_id = row["id"]
 
-                ON CONFLICT (source, external_id)
-                DO UPDATE SET
-                    title = EXCLUDED.title,
-                    description = EXCLUDED.description,
-                    price = EXCLUDED.price,
-                    age_min = EXCLUDED.age_min,
-                    affiliate_url = EXCLUDED.affiliate_url,
-                    is_active = TRUE
-
-                RETURNING id
-                """,
-                product.source,
-                product.external_id,
-                product.title,
-                product.description,
-                product.price,
-                product.min_age,
-                product.affiliate_url
-            )
-
-            await connection.execute(
-                """
-                DELETE FROM product_photos
-                WHERE product_id = $1
-                """,
-                product_id
-            )
-
-            for url in dict.fromkeys(product.image_urls):
-                await connection.execute(
-                    """
-                    INSERT INTO product_photos (product_id, url)
-                    VALUES ($1, $2)
-                    """,
-                    product_id,
-                    url
+            # При обновлении только цены и фото не сбрасываем результат LLM.
+            if row["enriched_at"] is None:
+                await conn.execute("""
+                    UPDATE products SET description=$2, age_min=source_age_min,
+                        age_max=source_age_max, age_origin=CASE
+                        WHEN source_age_min IS NULL AND source_age_max IS NULL
+                        THEN 'unknown' ELSE 'source' END
+                    WHERE id=$1
+                """, product_id, short)
+                category_id = await conn.fetchval(
+                    "SELECT id FROM category WHERE name=$1", product.category
                 )
-
-            category_id = await connection.fetchval(
-                """
-                SELECT id
-                FROM category
-                WHERE name = $1
-                """,
-                product.category
-            )
-
-            if category_id is None:
-                raise ValueError(
-                    f"Category not found: {product.category}"
+                if category_id is None:
+                    raise ValueError(f"Не найдена категория {product.category}")
+                await conn.execute("DELETE FROM product_category WHERE product_id=$1", product_id)
+                await conn.execute(
+                    "INSERT INTO product_category(product_id,category_id) VALUES ($1,$2)",
+                    product_id, category_id
                 )
-
-            await connection.execute(
-                """
-                DELETE FROM product_category
-                WHERE product_id = $1
-                """,
-                product_id
-            )
-
-            await connection.execute(
-                """
-                INSERT INTO product_category (
-                    product_id,
-                    category_id
+            await conn.execute("DELETE FROM product_photos WHERE product_id=$1", product_id)
+            if product.image_urls:
+                await conn.executemany(
+                    "INSERT INTO product_photos(product_id,url) VALUES ($1,$2)",
+                    [(product_id, url) for url in dict.fromkeys(product.image_urls)]
                 )
-                VALUES ($1, $2)
-                """,
-                product_id,
-                category_id
-            )
-
             return product_id
+
 
 async def deactivate_product(
     source: str,

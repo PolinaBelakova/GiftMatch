@@ -43,7 +43,8 @@ async def import_products(
     page: int = 1,
     per_page: int = 20,
     max_pages: int = 1,
-    source_name: str = "greenelk"
+    source_name: str = "greenelk",
+    saved_ids: list[int] | None = None
 ) -> int:
     products, unavailable_ids = await collect_products(
         page,
@@ -59,7 +60,7 @@ async def import_products(
     }
 
     for product in products:
-        await save_product(product)
+        await save_and_track(product, saved_ids)
         saved_count += 1
 
     for external_id in unavailable_ids - active_ids:
@@ -69,7 +70,8 @@ async def import_products(
 
 
 async def refresh_products(
-    source_name: str = "greenelk"
+    source_name: str = "greenelk",
+    saved_ids: list[int] | None = None
 ) -> int:
     source = get_source(source_name)
 
@@ -83,7 +85,7 @@ async def refresh_products(
                 client, external_ids
             )
             for product in products:
-                await save_product(product)
+                await save_and_track(product, saved_ids)
                 updated_count += 1
             for external_id in unavailable_ids:
                 await deactivate_product(source_name, external_id)
@@ -117,7 +119,13 @@ async def refresh_products(
                 await deactivate_product(source_name, external_id)
                 continue
 
-            await save_product(product)
+            await save_and_track(product, saved_ids)
             updated_count += 1
 
     return updated_count
+
+
+async def save_and_track(product, saved_ids):
+    product_id = await save_product(product)
+    if saved_ids is not None:
+        saved_ids.append(product_id)

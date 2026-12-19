@@ -134,6 +134,14 @@ def parse_product(
     if not external_id or not title or not url:
         raise ValueError("Incomplete product")
 
+    # YML может содержать возраст отдельно от описания и размера одежды.
+    age_tag = offer.find("age")
+    min_age = None
+    if age_tag is not None and age_tag.get("unit") == "year":
+        years = (age_tag.text or "").strip().rstrip("+")
+        if years.isdecimal() and len(years) <= 2:
+            min_age = int(years)
+
     return ParsedProduct(
         source=SOURCE,
         external_id=external_id,
@@ -143,7 +151,7 @@ def parse_product(
         category=category,
         affiliate_url=url,
         image_urls=image_urls,
-        min_age=None
+        min_age=min_age
     )
 
 

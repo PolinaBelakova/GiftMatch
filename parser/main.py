@@ -26,7 +26,17 @@ async def main():
     parser.add_argument("--max-pages", type=int, default=2)
     parser.add_argument("--file")
 
+    parser.add_argument("--llm", action="store_true",
+                        help="Обработать карточки через LLM API")
+    parser.add_argument("--llm-limit", type=int, default=3,
+                        help="Максимум товаров за запуск LLM")
     args = parser.parse_args()
+    if args.llm:
+        from backend import config  # загрузить backend/.env
+        from .llm import settings
+        settings()
+        if args.llm_limit < 1:
+            parser.error("--llm-limit должен быть положительным")
 
     if min(args.page, args.per_page, args.max_pages) < 1:
         parser.error("Pagination values must be positive")
@@ -62,6 +72,19 @@ async def main():
                 args.source
             )
 
+        if args.llm:
+            import httpx
+            from .llm import analyze, DEFAULT_CATEGORIES
+            async with httpx.AsyncClient() as client:
+                for product in products[:args.llm_limit]:
+                    result, origin = await analyze(
+                        client, product.title, product.description, product.category,
+                        product.min_age, None, DEFAULT_CATEGORIES
+                    )
+                    print(product.title, " | возраст:", origin)
+                    print(result.model_dump_json(indent=2))
+            return
+
         for product in products:
             print(
                 f"{product.external_id} | "
@@ -79,6 +102,7 @@ async def main():
     from backend.database import connect_db, close_db
     from .usecase import import_products, refresh_products
 
+    saved_ids = [] if args.llm else None
     await connect_db()
 
     try:
@@ -88,16 +112,20 @@ async def main():
                 args.page,
                 args.per_page,
                 args.max_pages,
-                args.source
+                args.source, saved_ids=saved_ids
             )
 
             print(f"Сохранено товаров: {count}")
 
         else:
 
-            count = await refresh_products(args.source)
+            count = await refresh_products(args.source, saved_ids=saved_ids)
 
             print(f"Обновлено товаров: {count}")
+
+        if args.llm:
+            from .enrich import process
+            await process(args.source, args.llm_limit, save=True, saved_ids=saved_ids)
 
     finally:
         await close_db()

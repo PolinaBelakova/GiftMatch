@@ -7,3 +7,4 @@ pwdlib[argon2]
 PyJWT
 email-validator
 beautifulsoup4==4.15.0
+httpx>=0.27,<1
