@@ -422,6 +422,7 @@ main {
     height: 100%;
     object-fit: contain;
     display: block;
+    padding: 12px;
 }
 
 .gift-info {
@@ -646,14 +647,14 @@ main {
     border-radius: 20px;
     overflow: hidden;
     aspect-ratio: 292 / 281;
-    background: #eff3e9;
+    background: #ffffff;
 }
 
 .product-photo img {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .product-photo .product-heart {
