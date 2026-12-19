@@ -25,9 +25,9 @@ function App() {
 
                         <Route element={<RequireAuth />}>
                             <Route path='/profile' element={<ProfilePage />} />
+                            <Route path='/favorites' element={<FavoritesPage />} />
                         </Route>
 
-                        <Route path='/favorites' element={<FavoritesPage />} />
                         <Route path='/gift/:id' element={<GiftDetailPage />} />
 
                         <Route path='*' element={<h2 className="container">Not found</h2>} />

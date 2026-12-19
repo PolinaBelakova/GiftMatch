@@ -1,17 +1,72 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import './auth-design.css'
 
-export function AuthAside({ variant, title, text }: { variant: 'reg' | 'log'; title: ReactNode; text: string }) {
+type AuthAsideProps = {
+    variant: 'reg' | 'log'
+    title: ReactNode
+    text: string
+}
+
+export function AuthAside({ variant, title, text }: AuthAsideProps) {
     return (
         <section className={`auth-aside ${variant}`}>
-            <p className="auth-eyebrow">БЛИЖЕ ДРУГ К ДРУГУ</p>
-            <h2>{title}</h2>
-            <p className="auth-text">{text}</p>
-            <div className="auth-photo" aria-hidden="true">
-                <div className="auth-box" />
-                <div className="auth-box green" />
+
+            <div className="auth-aside-content">
+
+                <p className="auth-eyebrow">
+                    БЛИЖЕ ДРУГ К ДРУГУ
+                </p>
+
+                <h2>{title}</h2>
+
+                <p className="auth-text">
+                    {text}
+                </p>
+
+                <div className="auth-photo">
+                    <img
+                        src="/banner-gift.jpg"
+                        alt="Подарочные коробки"
+                    />
+                </div>
+
+                <div className="auth-aside-note">
+
+                    <img
+                        src="/auth-heart.svg"
+                        alt=""
+                    />
+
+                    <p>
+                        Меньше поисков. Больше радости.
+                    </p>
+
+                </div>
+
             </div>
-            <p>♡ Меньше поисков. Больше радости.</p>
+
+            {variant === 'reg' && (
+                <div className="auth-mobile-note">
+
+                    <img
+                        src="/auth-heart.svg"
+                        alt=""
+                    />
+
+                    <div>
+
+                        <p>Больше внимания близким.</p>
+
+                        <small>
+                            Остальное мы поможем найти.
+                        </small>
+
+                    </div>
+
+                </div>
+            )}
+
         </section>
     )
 }
@@ -27,12 +82,27 @@ type FieldProps = {
     error?: string
 }
 
-export function AuthField({ id, label, type = 'text', placeholder, value, onChange, autoComplete, error }: FieldProps) {
+export function AuthField({
+    id,
+    label,
+    type = 'text',
+    placeholder,
+    value,
+    onChange,
+    autoComplete,
+    error
+}: FieldProps) {
+
     const [visible, setVisible] = useState(false)
     const isPw = type === 'password'
+
     return (
         <div className="auth-field">
-            <label htmlFor={id}>{label}</label>
+
+            <label htmlFor={id}>
+                {label}
+            </label>
+
             <input
                 id={id}
                 type={isPw && visible ? 'text' : type}
@@ -41,41 +111,45 @@ export function AuthField({ id, label, type = 'text', placeholder, value, onChan
                 autoComplete={autoComplete}
                 onChange={e => onChange(e.target.value)}
                 className={error ? 'input-error' : ''}
-
                 aria-invalid={Boolean(error)}
-
                 aria-describedby={
                     error ? `${id}-error` : undefined
                 }
             />
+
             {isPw && (
                 <button
                     type="button"
                     className="auth-eye"
-                    aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}
+                    aria-label={
+                        visible
+                            ? 'Скрыть пароль'
+                            : 'Показать пароль'
+                    }
+                    aria-pressed={visible}
                     onClick={() => setVisible(v => !v)}
                 >
-                    👁
+                    <img
+                        src="/auth-eye.svg"
+                        alt=""
+                    />
                 </button>
             )}
+
             {error && (
                 <p
                     id={`${id}-error`}
                     className="field-error"
                     role="alert"
                 >
-                {error}
+                    {error}
                 </p>
             )}
+
         </div>
     )
 }
 
 export function YandexButton() {
-    return (
-        <>
-            <div className="auth-or">или</div>
-            <button className="auth-ghost" type="button">Продолжить с Яндекс ID</button>
-        </>
-    )
+    return null
 }

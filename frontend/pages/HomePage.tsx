@@ -3,7 +3,10 @@ import type { ApiGift } from '../data/gifts'
 import { useAuth } from '../context/AuthContext'
 import GiftCard from '../components/GiftCard'
 
-type Category = { id: number; name: string }
+type Category = {
+    id: number
+    name: string
+}
 
 type ProductCard = {
     id: number
@@ -34,6 +37,7 @@ function HomePage() {
     const [error, setError] = useState('')
 
     const { user } = useAuth()
+
     const [categories, setCategories] = useState<Category[]>([])
     const [filteredGifts, setFilteredGifts] = useState<ApiGift[]>([])
     const [total, setTotal] = useState(0)
@@ -49,8 +53,13 @@ function HomePage() {
                 const response = await fetch('/api/categories', {
                     signal: controller.signal
                 })
-                if (!response.ok) throw new Error()
+
+                if (!response.ok) {
+                    throw new Error()
+                }
+
                 setCategories(await response.json())
+
             } catch {
                 if (!controller.signal.aborted) {
                     setCategoryError('Не удалось загрузить категории')
@@ -59,7 +68,9 @@ function HomePage() {
         }
 
         void loadCategories()
+
         return () => controller.abort()
+
     }, [])
 
     useEffect(() => {
@@ -68,29 +79,61 @@ function HomePage() {
         async function loadRecommendations() {
             setLoading(true)
             setRequestError('')
+
             try {
                 const params = new URLSearchParams()
-                if (applied.minPrice !== '') params.set('min_price', applied.minPrice)
-                if (applied.maxPrice !== '') params.set('max_price', applied.maxPrice)
-                if (applied.age !== '') params.set('age', applied.age)
-                applied.categories.forEach(id => params.append('category_ids', String(id)))
+
+                if (applied.minPrice !== '') {
+                    params.set('min_price', applied.minPrice)
+                }
+
+                if (applied.maxPrice !== '') {
+                    params.set('max_price', applied.maxPrice)
+                }
+
+                if (applied.age !== '') {
+                    params.set('age', applied.age)
+                }
+
+                applied.categories.forEach(id =>
+                    params.append('category_ids', String(id))
+                )
+
                 params.set('limit', String(Math.min(visibleCount, 100)))
+
                 const token = localStorage.getItem('gm_token')
-                const response = await fetch(`/api/recommendations?${params}`, {
-                    headers: token ? { Authorization: `Bearer ${token}` } : {},
-                    signal: controller.signal
-                })
-                if (!response.ok) throw new Error()
+
+                const response = await fetch(
+                    `/api/recommendations?${params}`,
+                    {
+                        headers: token
+                            ? { Authorization: `Bearer ${token}` }
+                            : {},
+                        signal: controller.signal
+                    }
+                )
+
+                if (!response.ok) {
+                    throw new Error()
+                }
+
                 const data: RecommendationsResponse = await response.json()
+
+                if (controller.signal.aborted) {
+                    return
+                }
+
                 setTotal(data.total)
+
                 setFilteredGifts(data.items.map(item => ({
                     id: item.id,
                     title: item.title,
-                    price: item.price,
+                    price: Number(item.price),
                     description: item.description ?? '',
-                    image: item.image_urls[0] ?? 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22440%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23eeeeee%22/%3E%3C/svg%3E',
+                    image: item.image_urls[0] ?? '',
                     category: ''
                 })))
+
             } catch {
                 if (!controller.signal.aborted) {
                     setRequestError('Не удалось загрузить рекомендации')
@@ -98,12 +141,16 @@ function HomePage() {
                     setTotal(0)
                 }
             } finally {
-                if (!controller.signal.aborted) setLoading(false)
+                if (!controller.signal.aborted) {
+                    setLoading(false)
+                }
             }
         }
 
         void loadRecommendations()
+
         return () => controller.abort()
+
     }, [applied, visibleCount, user?.id])
 
     function toggleCategory(category: number) {
@@ -160,30 +207,46 @@ function HomePage() {
     return (
         <section className="container">
 
-            <div className="banner">
-                <div>
-                    <p>ПОДАРКИ СО СМЫСЛОМ</p>
+            <div className="banner home-banner">
 
-                    <h1>
+                <div className="banner-content">
+
+                    <p>Для тех, кто вам дорог</p>
+
+                    <h1 className="banner-desktop-title">
                         Не просто подарок.
                         <br />
                         Ваше внимание.
                     </h1>
 
+                    <h1 className="banner-mobile-title">
+                        Тот самый
+                        <br />
+                        подарок.
+                    </h1>
+
                     <p>
                         Находим то, что хочется подарить.
                     </p>
+
                 </div>
 
-                <div className="banner-icon">🎁</div>
+                <img
+                    className="banner-photo"
+                    src="/banner-gift.jpg"
+                    alt="Подарочные коробки"
+                />
+
             </div>
 
             <div className="filters">
 
                 <div className="filter-field">
+
                     <label>Цена, ₽</label>
 
                     <div className="price-range">
+
                         <input
                             type="number"
                             min="0"
@@ -205,10 +268,13 @@ function HomePage() {
                                 maxPrice: e.target.value
                             }))}
                         />
+
                     </div>
+
                 </div>
 
                 <div className="filter-field category-field">
+
                     <label>Категории</label>
 
                     <button
@@ -219,21 +285,27 @@ function HomePage() {
                             setCategoriesOpen(!categoriesOpen)
                         }
                     >
+
                         {filters.categories.length
                             ? `Выбрано: ${filters.categories.length}`
                             : 'Все категории'}
 
                         <span>⌄</span>
+
                     </button>
 
                     {categoriesOpen && (
                         <div className="category-dropdown">
+
                             {categories.map(category => (
                                 <label key={category.id}>
+
                                     <input
                                         type="checkbox"
                                         checked={
-                                            filters.categories.includes(category.id)
+                                            filters.categories.includes(
+                                                category.id
+                                            )
                                         }
                                         onChange={() =>
                                             toggleCategory(category.id)
@@ -241,13 +313,17 @@ function HomePage() {
                                     />
 
                                     {category.name}
+
                                 </label>
                             ))}
+
                         </div>
                     )}
+
                 </div>
 
                 <div className="filter-field">
+
                     <label>Возраст получателя</label>
 
                     <input
@@ -260,6 +336,7 @@ function HomePage() {
                             age: e.target.value
                         }))}
                     />
+
                 </div>
 
                 <button
@@ -270,6 +347,7 @@ function HomePage() {
                 </button>
 
                 <div className="filter-bottom">
+
                     <button
                         className="reset-button"
                         onClick={resetFilters}
@@ -278,6 +356,7 @@ function HomePage() {
                     </button>
 
                     <span>Все фильтры необязательны</span>
+
                 </div>
 
                 {(error || categoryError) && (
@@ -285,35 +364,52 @@ function HomePage() {
                         {error || categoryError}
                     </p>
                 )}
+
             </div>
 
             <div className="section-title">
+
                 <div>
+
                     <h2>С любовью подобрано</h2>
+
                     <p>Маленькие радости большого смысла</p>
+
                 </div>
 
                 <span>
                     Найдено: {total}
                 </span>
+
             </div>
 
             {loading ? (
+
                 <p>Загрузка подарков...</p>
+
             ) : requestError ? (
-                <p className="filter-error" role="alert">{requestError}</p>
+
+                <p className="filter-error" role="alert">
+                    {requestError}
+                </p>
+
             ) : filteredGifts.length > 0 ? (
+
                 <div className="gift-grid">
-                    {filteredGifts
-                        .map(gift => (
-                            <GiftCard
-                                key={gift.id}
-                                gift={gift}
-                            />
-                        ))}
+
+                    {filteredGifts.map(gift => (
+                        <GiftCard
+                            key={gift.id}
+                            gift={gift}
+                        />
+                    ))}
+
                 </div>
+
             ) : (
+
                 <div className="empty-block">
+
                     <h2>Подарки не найдены</h2>
 
                     <p>
@@ -327,19 +423,25 @@ function HomePage() {
                     >
                         Сбросить фильтры
                     </button>
+
                 </div>
+
             )}
 
-            {!loading && !requestError && visibleCount < Math.min(total, 100) && (
-                <button
-                    className="load-more"
-                    onClick={() =>
-                        setVisibleCount(prev => prev + 3)
-                    }
-                >
-                    Показать ещё
-                </button>
-            )}
+            {!loading &&
+                !requestError &&
+                visibleCount < Math.min(total, 100) && (
+
+                    <button
+                        className="load-more"
+                        onClick={() =>
+                            setVisibleCount(prev => prev + 3)
+                        }
+                    >
+                        Показать ещё
+                    </button>
+
+                )}
 
         </section>
     )

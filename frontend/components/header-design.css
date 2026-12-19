@@ -1,0 +1,36 @@
+/* HEADER DESIGN FIGMA */
+
+.header nav a {
+    color: #29343a;
+}
+
+.header nav a.active[aria-current="page"] {
+    background: #3c5948;
+    color: white;
+    border-radius: 6px;
+}
+
+/* Неактивная кнопка регистрации */
+
+.header nav a.nav-cta:not(.active) {
+    background: white;
+    color: #29343a;
+    border: 1px solid #dde5de;
+    border-radius: 10px;
+}
+
+/* Наведение на кнопку регистрации */
+
+.header nav a.nav-cta:not(.active):hover {
+    background: #eff3e9;
+    color: #344c3d;
+}
+
+/* Активная кнопка регистрации */
+
+.header nav a.nav-cta.active {
+    background: #3c5948;
+    color: white;
+    border: 1px solid #3c5948;
+    border-radius: 10px;
+}

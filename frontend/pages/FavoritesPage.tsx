@@ -1,15 +1,10 @@
 import { useContext } from 'react'
 import { Link } from 'react-router'
-import { gifts } from '../data/gifts'
 import { FavoritesContext } from '../context/FavoritesContext'
 import GiftCard from '../components/GiftCard'
 
 function FavoritesPage() {
-    const { favorites } = useContext(FavoritesContext)
-
-    const favoriteGifts = gifts.filter(gift =>
-        favorites.includes(gift.id)
-    )
+    const { favoriteGifts, loading, error } = useContext(FavoritesContext)
 
     return (
         <section className="container">
@@ -25,7 +20,11 @@ function FavoritesPage() {
                 </span>
             </div>
 
-            {favoriteGifts.length > 0 ? (
+            {loading ? (
+                <p>Загрузка избранного...</p>
+            ) : error ? (
+                <p className="auth-error">{error}</p>
+            ) : favoriteGifts.length > 0 ? (
                 <div className="gift-grid">
                     {favoriteGifts.map(gift => (
                         <GiftCard

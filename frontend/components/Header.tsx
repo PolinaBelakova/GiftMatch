@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext'
+import './header-design.css'
 
 function Header() {
     const { user, logout } = useAuth()
@@ -13,6 +14,7 @@ function Header() {
             </Link>
 
             <nav>
+
                 <NavLink to="/" end>
                     Главная
                 </NavLink>
@@ -26,7 +28,9 @@ function Header() {
                 </NavLink>
 
                 {user ? (
+
                     <button
+                        type="button"
                         className="nav-button"
                         onClick={() => {
                             logout()
@@ -35,7 +39,9 @@ function Header() {
                     >
                         Выйти
                     </button>
+
                 ) : (
+
                     <>
                         <NavLink to="/login">
                             Войти
@@ -48,7 +54,9 @@ function Header() {
                             Регистрация
                         </NavLink>
                     </>
+
                 )}
+
             </nav>
 
         </header>
