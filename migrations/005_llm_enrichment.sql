@@ -1,0 +1,7 @@
+ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS original_description TEXT,
+    ADD COLUMN IF NOT EXISTS source_category TEXT,
+    ADD COLUMN IF NOT EXISTS source_age_min INTEGER,
+    ADD COLUMN IF NOT EXISTS source_age_max INTEGER,
+    ADD COLUMN IF NOT EXISTS age_origin TEXT,
+    ADD COLUMN IF NOT EXISTS enriched_at TIMESTAMPTZ;
